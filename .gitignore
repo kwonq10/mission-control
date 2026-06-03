@@ -1,0 +1,35 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+dist-ssr/
+
+# local environment — copy .env.example and fill in your values
+.env
+.env.local
+.env.*.local
+
+# workspace data — generated at runtime, not for version control
+data/workspace.json
+
+# vite cache
+.vite/
+
+# editor
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# logs
+*.log
+npm-debug.log*
