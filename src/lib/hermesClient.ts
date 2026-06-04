@@ -28,8 +28,23 @@ export interface OllamaModel {
 // Configuration — driven by .env (VITE_ prefix exposes to browser bundle)
 // ---------------------------------------------------------------------------
 
-const BASE  = (import.meta.env.VITE_OLLAMA_BASE  as string | undefined) ?? '/ollama'
+const BASE  = (import.meta.env.VITE_OLLAMA_BASE  as string | undefined) ?? 'http://localhost:11434'
 const MODEL = (import.meta.env.VITE_OLLAMA_MODEL as string | undefined) ?? 'gemma3:4b'
+
+// ---------------------------------------------------------------------------
+// Connectivity check — returns true if Ollama responds on its API port
+// ---------------------------------------------------------------------------
+
+export async function checkOllamaAlive(): Promise<boolean> {
+  try {
+    const res = await fetch(`${BASE}/api/version`, {
+      signal: AbortSignal.timeout(4000),
+    })
+    return res.ok
+  } catch {
+    return false
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Fetch installed models from Ollama — silent fallback on error
@@ -197,16 +212,18 @@ export class OllamaConnectionError extends Error {
 }
 
 export class OllamaResponseError extends Error {
-  constructor(public status: number, body: string, model = MODEL) {
+  status: number
+  constructor(status: number, body: string, model = MODEL) {
     let detail: string
     if (status === 502 || status === 503 || status === 504) {
-      detail = 'Could not reach Ollama (proxy returned ' + status + '). Make sure Ollama is running on localhost:11434.'
+      detail = 'Could not reach Ollama (HTTP ' + status + '). Make sure Ollama is running on localhost:11434.'
     } else if (status === 404) {
       detail = `Model "${model}" not found. Run: ollama pull ${model}`
     } else {
       detail = `Ollama returned HTTP ${status}${body ? ': ' + body.slice(0, 120) : ''}`
     }
     super(detail)
+    this.status = status
     this.name = 'OllamaResponseError'
   }
 }

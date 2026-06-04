@@ -61,6 +61,7 @@ function workspaceApiPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), workspaceApiPlugin()],
+  base: './',
   server: {
     proxy: {
       '/ollama': {

@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import type { AgentRole } from '../types/agent'
 
 const ROLE_COLORS: Record<AgentRole, string> = {

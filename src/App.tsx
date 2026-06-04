@@ -1,8 +1,12 @@
 import { useState } from 'react'
+import type { JSX } from 'react'
 import './App.css'
 import AgentGrid from './components/AgentGrid'
 import ChatView from './components/ChatView'
 import Workspace from './components/Workspace'
+import OllamaSetup from './components/OllamaSetup'
+import NoModels from './components/NoModels'
+import { useOllamaStatus } from './hooks/useOllamaStatus'
 import type { AgentStatus } from './types/agent'
 
 type ViewId = 'agents' | 'chat' | 'workspace'
@@ -48,16 +52,39 @@ const VIEW_TITLES: Record<ViewId, string> = {
 }
 
 export default function App() {
-  const [activeView, setActiveView] = useState<ViewId>('agents')
+  const { status, recheck } = useOllamaStatus()
+  const [activeView, setActiveView]       = useState<ViewId>('agents')
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null)
-  const [agentFilter, setAgentFilter] = useState<FilterStatus>('all')
+  const [agentFilter, setAgentFilter]     = useState<FilterStatus>('all')
+
+  // --- full-screen states (replace entire layout) ---
+
+  if (status === 'checking') {
+    return (
+      <div className="setup-screen">
+        <div className="setup-checking">
+          <span className="setup-spinner" />
+          Connecting to Ollama…
+        </div>
+      </div>
+    )
+  }
+
+  if (status === 'disconnected') {
+    return <OllamaSetup recheck={recheck} />
+  }
+
+  // --- normal layout (ready | no-models) ---
 
   function handleAgentSelect(id: string | null) {
     setSelectedAgentId(id)
     if (id !== null) setActiveView('chat')
   }
 
-  function renderView() {
+  function renderMain() {
+    if (status === 'no-models') {
+      return <NoModels onModelAdded={recheck} />
+    }
     switch (activeView) {
       case 'agents':
         return (
@@ -99,6 +126,7 @@ export default function App() {
               key={v.id}
               className={`nav-item${activeView === v.id ? ' active' : ''}`}
               onClick={() => setActiveView(v.id)}
+              disabled={status === 'no-models'}
             >
               {v.icon}
               {v.label}
@@ -112,20 +140,22 @@ export default function App() {
         <div className="nav-footer">
           <div className="nav-status">
             <span className="status-dot" />
-            Hermes online
+            Ollama online
           </div>
         </div>
       </nav>
 
       <header className="header">
-        <span className="header-title">{VIEW_TITLES[activeView]}</span>
+        <span className="header-title">
+          {status === 'no-models' ? 'Setup' : VIEW_TITLES[activeView]}
+        </span>
         <div className="header-meta">
           <span className="header-meta-badge">v0.1.0</span>
         </div>
       </header>
 
       <main className="main">
-        {renderView()}
+        {renderMain()}
       </main>
     </div>
   )

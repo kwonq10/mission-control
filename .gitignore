@@ -5,6 +5,9 @@ node_modules/
 dist/
 dist-ssr/
 
+# electron-builder output
+release/
+
 # local environment — copy .env.example and fill in your values
 .env
 .env.local
